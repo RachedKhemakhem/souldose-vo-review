@@ -37,9 +37,14 @@ audio{width:100%}
 .p{white-space:nowrap}.p bdi{font-size:15px;color:var(--ink)}
 .legend b{color:var(--ink)}
 .tog.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.cm{margin:12px 0 0}.cm label{display:block;font-weight:600;font-size:14px;margin-bottom:4px}
+.cm textarea{width:100%;box-sizing:border-box;min-height:70px;font:16px/1.6 system-ui,"Segoe UI",Tahoma,sans-serif;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);unicode-bidi:plaintext}
+.cm textarea.chg{background:var(--chg)}
+.cm.all{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:0 0 14px}
 </style></head><body><main>
 <h1>Pack 180° · 7 voice-overs to review (woman in her forties)</h1>
-<p class="sub">Listen, then fix any line in its box. The keyboard below writes into the box you clicked last (yellow keys are the harakat: fatha, damma, kasra, sukun, shadda). Changed lines turn yellow. Press "Copy my changes" and paste in the chat.</p>
+<p class="sub">Listen, then fix any line in its box. The keyboard below writes into the box you clicked last (yellow keys are the harakat: fatha, damma, kasra, sukun, shadda). Changed lines turn yellow. Write a comment for all the voice-overs at the top, or under each take for that take. Press "Copy my changes" and paste in the chat: it copies the changed lines and the comments.</p>
+<div class="cm all"><label for="cmall">Comment for all the voice-overs</label><textarea id="cmall" placeholder="Anything that applies to every take: tone, speed, a word said wrong everywhere"></textarea></div>
 <div class="tabs" id="tabs"></div><div id="takes"></div>
 </main>
 <div class="bar closed"><div class="top"><span class="count" id="count">No changes yet</span><span><button class="tog on" id="ar">ع Arabic typing ON</button> <button class="tog" id="tog">⌨ Show clickable keys</button> <button class="copy" id="copy">Copy my changes</button></span></div>
@@ -61,16 +66,23 @@ DATA.forEach((t,i)=>{
     inp.addEventListener("focus",()=>last=inp); inp.addEventListener("input",()=>mark(inp)); inp.addEventListener("keydown",e=>{if(e.key==="Enter")e.preventDefault()});
     r.innerHTML=`<span class="n">${j+1}</span>`; r.appendChild(inp); r.appendChild(u); d.appendChild(r); mark(inp,true);
   });
+  const c=document.createElement("div");c.className="cm";c.innerHTML=`<label>Comment on this voice-over</label>`;
+  const ct=document.createElement("textarea");ct.placeholder="Anything about this take as a whole";wireComment(ct,"c:"+i);c.appendChild(ct);d.appendChild(c);
   box.appendChild(d);
 });
+function wireComment(el,key){el.value=saved[key]||"";el.classList.toggle("chg",!!el.value.trim());
+  el.addEventListener("input",()=>{if(el.value.trim())saved[key]=el.value;else delete saved[key];el.classList.toggle("chg",!!el.value.trim());
+    try{localStorage.setItem(KEY,JSON.stringify(saved))}catch(e){} count()})}
+wireComment(document.getElementById("cmall"),"c:all");
 function show(i){[...box.children].forEach((d,k)=>d.style.display=k===i?"":"none");box.children[i].querySelectorAll('textarea').forEach(fit);[...tabs.children].forEach((b,k)=>b.classList.toggle("on",k===i));
   [...box.querySelectorAll("audio")].forEach((a,k)=>{if(k!==i)a.pause()})}
 function fit(x){x.style.height='auto';x.style.height=x.scrollHeight+'px'}
 function mark(inp,quiet){fit(inp);const i=+inp.dataset.i,j=+inp.dataset.j,o=DATA[i].lines[j];inp.classList.toggle("chg",inp.value!==o);
   if(inp.value!==o)saved[i+":"+j]=inp.value; else delete saved[i+":"+j];
   try{localStorage.setItem(KEY,JSON.stringify(saved))}catch(e){} if(!quiet)count()}
-function changes(){const out=[];DATA.forEach((t,i)=>t.lines.forEach((l,j)=>{const v=saved[i+":"+j];if(v!==undefined&&v!==l)out.push(`${t.name} · line ${j+1}: ${l}\n→ ${v}`)}));return out}
-function count(){const n=changes().length;document.getElementById("count").textContent=n?`${n} line${n>1?"s":""} changed`:"No changes yet"}
+function changes(){const out=[];if(saved["c:all"])out.push(`ALL voice-overs · comment: ${saved["c:all"]}`);
+  DATA.forEach((t,i)=>{if(saved["c:"+i])out.push(`${t.name} · comment: ${saved["c:"+i]}`);t.lines.forEach((l,j)=>{const v=saved[i+":"+j];if(v!==undefined&&v!==l)out.push(`${t.name} · line ${j+1}: ${l}\n→ ${v}`)})});return out}
+function count(){const n=changes().length;document.getElementById("count").textContent=n?`${n} note${n>1?"s":""} (changes and comments)`:"No changes yet"}
 document.querySelectorAll(".k").forEach(k=>{k.addEventListener("mousedown",e=>e.preventDefault());k.onclick=()=>{
   if(!last)return; const s=last.selectionStart??last.value.length,e=last.selectionEnd??s;
   if(k.dataset.act==="back"){const a=s===e?Math.max(0,s-1):s;last.value=last.value.slice(0,a)+last.value.slice(e);last.setSelectionRange(a,a)}
